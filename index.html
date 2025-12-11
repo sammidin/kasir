@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kasir & Inventaris Offline</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="manifest" href="manifest.json">
+</head>
+<body>
+    <div class="container">
+        <!-- Navigation -->
+        <nav class="navbar">
+            <h1>🏪 Kasir & Inventaris</h1>
+            <div class="nav-buttons">
+                <button onclick="showPage('kasir')" class="nav-btn active">Kasir</button>
+                <button onclick="showPage('produk')" class="nav-btn">Produk</button>
+                <button onclick="showPage('stok')" class="nav-btn">Stok</button>
+                <button onclick="showPage('laporan')" class="nav-btn">Laporan</button>
+                <button onclick="showPage('pengaturan')" class="nav-btn">Pengaturan</button>
+            </div>
+        </nav>
+
+        <!-- Page: Kasir/POS -->
+        <div id="page-kasir" class="page active">
+            <div class="kasir-layout">
+                <div class="kasir-left">
+                    <div class="search-box">
+                        <input type="text" id="search-produk" placeholder="Cari produk atau scan barcode..." autofocus>
+                        <button onclick="openBarcodeScanner()">📷 Scan</button>
+                    </div>
+                    <div id="produk-list" class="produk-grid"></div>
+                </div>
+                
+                <div class="kasir-right">
+                    <h2>Keranjang</h2>
+                    <div id="keranjang" class="keranjang-list"></div>
+                    
+                    <div class="total-section">
+                        <div class="total-row">
+                            <span>Subtotal:</span>
+                            <span id="subtotal">Rp 0</span>
+                        </div>
+                        <div class="total-row">
+                            <span>Diskon (%):</span>
+                            <input type="number" id="diskon" value="0" min="0" max="100" onchange="hitungTotal()">
+                        </div>
+                        <div class="total-row total-besar">
+                            <span>TOTAL:</span>
+                            <span id="total">Rp 0</span>
+                        </div>
+                        <div class="total-row">
+                            <span>Bayar:</span>
+                            <input type="number" id="bayar" value="0" onchange="hitungKembalian()">
+                        </div>
+                        <div class="total-row kembalian">
+                            <span>Kembalian:</span>
+                            <span id="kembalian">Rp 0</span>
+                        </div>
+                    </div>
+                    
+                    <div class="action-buttons">
+                        <button onclick="batalTransaksi()" class="btn-batal">Batal</button>
+                        <button onclick="prosesTransaksi()" class="btn-proses">Proses & Cetak</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Page: Produk -->
+        <div id="page-produk" class="page">
+            <div class="page-header">
+                <h2>Manajemen Produk</h2>
+                <div class="header-buttons">
+                    <button onclick="tambahProduk()" class="btn-primary">+ Tambah Produk</button>
+                    <button onclick="exportProdukExcel()" class="btn-secondary">📊 Export Excel</button>
+                </div>
+            </div>
+            <div class="search-box">
+                <input type="text" id="search-produk-list" placeholder="Cari produk..." onkeyup="filterProduk()">
+            </div>
+            <div class="table-container">
+                <table id="tabel-produk">
+                    <thead>
+                        <tr>
+                            <th>Barcode</th>
+                            <th>Nama Barang</th>
+                            <th>Kategori</th>
+                            <th>Stok</th>
+                            <th>Satuan</th>
+                            <th>Harga Beli</th>
+                            <th>Harga Jual</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Page: Stok -->
+        <div id="page-stok" class="page">
+            <div class="page-header">
+                <h2>Manajemen Stok</h2>
+                <div class="header-buttons">
+                    <button onclick="stokMasuk()" class="btn-primary">Stok Masuk</button>
+                    <button onclick="stokKeluar()" class="btn-secondary">Stok Keluar</button>
+                    <button onclick="exportStokExcel()" class="btn-secondary">📊 Export Excel</button>
+                </div>
+            </div>
+            
+            <div class="alert-box">
+                <h3>⚠️ Peringatan Stok Menipis</h3>
+                <div id="stok-menipis"></div>
+            </div>
+            
+            <div class="table-container">
+                <h3>Riwayat Stok</h3>
+                <table id="tabel-riwayat-stok">
+                    <thead>
+                        <tr>
+                            <th>Tanggal</th>
+                            <th>Produk</th>
+                            <th>Jenis</th>
+                            <th>Jumlah</th>
+                            <th>Keterangan</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Page: Laporan -->
+        <div id="page-laporan" class="page">
+            <div class="page-header">
+                <h2>Laporan</h2>
+            </div>
+            
+            <div class="filter-box">
+                <label>Periode:</label>
+                <select id="periode-laporan" onchange="loadLaporan()">
+                    <option value="hari">Hari Ini</option>
+                    <option value="minggu">Minggu Ini</option>
+                    <option value="bulan">Bulan Ini</option>
+                    <option value="custom">Custom</option>
+                </select>
+                <input type="date" id="tanggal-dari" style="display:none">
+                <input type="date" id="tanggal-sampai" style="display:none">
+                <button onclick="loadLaporan()" class="btn-primary">Tampilkan</button>
+                <button onclick="exportExcel()" class="btn-secondary">📊 Export Excel</button>
+                <button onclick="exportPDF()" class="btn-secondary">📄 Export PDF</button>
+            </div>
+            
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <h3>Total Penjualan</h3>
+                    <p id="stat-penjualan" class="stat-value">Rp 0</p>
+                </div>
+                <div class="stat-card">
+                    <h3>Total Laba</h3>
+                    <p id="stat-laba" class="stat-value">Rp 0</p>
+                </div>
+                <div class="stat-card">
+                    <h3>Transaksi</h3>
+                    <p id="stat-transaksi" class="stat-value">0</p>
+                </div>
+                <div class="stat-card">
+                    <h3>Produk Terjual</h3>
+                    <p id="stat-produk" class="stat-value">0</p>
+                </div>
+            </div>
+            
+            <div class="chart-container">
+                <canvas id="chart-penjualan"></canvas>
+            </div>
+            
+            <div class="table-container">
+                <h3>Riwayat Transaksi</h3>
+                <table id="tabel-transaksi">
+                    <thead>
+                        <tr>
+                            <th>No. Transaksi</th>
+                            <th>Tanggal</th>
+                            <th>Total</th>
+                            <th>Laba</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Page: Pengaturan -->
+        <div id="page-pengaturan" class="page">
+            <div class="page-header">
+                <h2>Pengaturan</h2>
+            </div>
+            
+            <div class="settings-box">
+                <h3>Informasi Toko</h3>
+                <label>Nama Toko:</label>
+                <input type="text" id="nama-toko" placeholder="Nama Toko">
+                
+                <label>Alamat:</label>
+                <textarea id="alamat-toko" placeholder="Alamat"></textarea>
+                
+                <label>Telepon:</label>
+                <input type="text" id="telepon-toko" placeholder="Telepon">
+                
+                <button onclick="simpanPengaturan()" class="btn-primary">Simpan</button>
+            </div>
+            
+            <div class="settings-box">
+                <h3>Backup & Restore</h3>
+                <button onclick="backupDatabase()" class="btn-primary">💾 Backup Database</button>
+                <button onclick="document.getElementById('restore-file').click()" class="btn-secondary">📂 Restore Database</button>
+                <input type="file" id="restore-file" style="display:none" accept=".json" onchange="restoreDatabase(event)">
+            </div>
+            
+            <div class="settings-box">
+                <h3>Data</h3>
+                <button onclick="resetDatabase()" class="btn-danger">🗑️ Reset Semua Data</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Form Produk -->
+    <div id="modal-produk" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('modal-produk')">&times;</span>
+            <h2 id="modal-produk-title">Tambah Produk</h2>
+            <form id="form-produk" onsubmit="simpanProduk(event)">
+                <input type="hidden" id="produk-id">
+                
+                <label>Barcode:</label>
+                <div class="input-with-scan">
+                    <input type="text" id="produk-barcode" required placeholder="Masukkan atau scan barcode">
+                    <button type="button" onclick="scanBarcodeForProduct()" class="btn-scan">📷 Scan</button>
+                    <button type="button" onclick="generateBarcode()" class="btn-secondary" style="font-size: 0.8rem;">🎲 Generate</button>
+                </div>
+                
+                <label>Nama Barang:</label>
+                <input type="text" id="produk-nama" required>
+                
+                <label>Kategori:</label>
+                <input type="text" id="produk-kategori" required>
+                
+                <label>Stok:</label>
+                <input type="number" id="produk-stok" value="0" required>
+                
+                <label>Satuan:</label>
+                <input type="text" id="produk-satuan" placeholder="pcs, kg, liter, dll" required>
+                
+                <label>Harga Beli:</label>
+                <input type="number" id="produk-harga-beli" required>
+                
+                <label>Harga Jual:</label>
+                <input type="number" id="produk-harga-jual" required>
+                
+                <div class="modal-buttons">
+                    <button type="button" onclick="closeModal('modal-produk')" class="btn-batal">Batal</button>
+                    <button type="submit" class="btn-primary">Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Stok Masuk/Keluar -->
+    <div id="modal-stok" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('modal-stok')">&times;</span>
+            <h2 id="modal-stok-title">Stok Masuk</h2>
+            <form id="form-stok" onsubmit="simpanStok(event)">
+                <input type="hidden" id="stok-jenis">
+                
+                <label>Pilih Produk:</label>
+                <select id="stok-produk" required></select>
+                
+                <label>Jumlah:</label>
+                <input type="number" id="stok-jumlah" required>
+                
+                <label>Keterangan:</label>
+                <textarea id="stok-keterangan"></textarea>
+                
+                <div class="modal-buttons">
+                    <button type="button" onclick="closeModal('modal-stok')" class="btn-batal">Batal</button>
+                    <button type="submit" class="btn-primary">Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Detail Transaksi -->
+    <div id="modal-transaksi" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('modal-transaksi')">&times;</span>
+            <div id="detail-transaksi"></div>
+            <button onclick="cetakUlang()" class="btn-primary">Cetak Ulang</button>
+        </div>
+    </div>
+
+    <!-- ZXing Library for Barcode Scanning -->
+    <script src="https://unpkg.com/@zxing/library@latest/umd/index.min.js"></script>
+    
+    <!-- SheetJS Library for Excel Export -->
+    <script src="https://unpkg.com/xlsx@latest/dist/xlsx.full.min.js"></script>
+    
+    <script src="db.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
